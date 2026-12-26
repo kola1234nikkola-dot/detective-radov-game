@@ -12,6 +12,7 @@ fullscreen = 0
 android.permissions = INTERNET,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
 backup = True
 android.api = 33
+android.build_tools = 34.0.0
 android.minapi = 21
 android.archs = arm64-v8a,armeabi-v7a
 p4a.branch = develop
