@@ -16,7 +16,7 @@ android.ndk = 25b
 android.build_tools = 34.0.0
 android.minapi = 21
 android.archs = arm64-v8a,armeabi-v7a
-p4a.branch = master
+p4a.branch = develop
 
 [buildozer]
 log_level = 2
