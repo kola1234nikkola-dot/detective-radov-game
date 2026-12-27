@@ -39,7 +39,7 @@ jobs:
 
       - name: Build APK with Buildozer
         run: |
-          buildozer -v android debug 2>&1 | tee buildozer_output.txt
+          yes | buildozer -v android debug 2>&1 | tee buildozer_output.txt; exit ${PIPESTATUS[1]}
 
       - name: Auto-heal on failure
         if: failure()
