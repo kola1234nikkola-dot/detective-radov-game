@@ -65,14 +65,16 @@ class DetectiveApp(App):
         self._pending_chunks = []
         self._flush_scheduled = False
 
-        d = os.path.dirname(os.path.abspath(__file__))
-        beep_path = os.path.join(d, 'beep.wav')
-        bg_path = os.path.join(d, 'noir_bg.wav')
+        self.base_dir = os.path.dirname(os.path.abspath(__file__))
+        self.music_dir = os.path.join(self.base_dir, 'music')
+        beep_path = os.path.join(self.base_dir, 'beep.wav')
         self.beep_s = SoundLoader.load(beep_path) if os.path.exists(beep_path) else None
-        self.bg_s = SoundLoader.load(bg_path) if os.path.exists(bg_path) else None
-        if self.bg_s:
-            self.bg_s.loop, self.bg_s.volume = True, 0.35
-            self.bg_s.play()
+        self.playlist = sorted([os.path.join(self.music_dir, fn) for fn in os.listdir(self.music_dir) if fn.startswith('bg_') and fn.endswith('.mp3')]) if os.path.exists(self.music_dir) else []
+        if not self.playlist and os.path.exists(os.path.join(self.base_dir, 'noir_bg.wav')):
+            self.playlist = [os.path.join(self.base_dir, 'noir_bg.wav')]
+        self.track_idx, self.special_mode, self.bg_s = 0, False, None
+        self._play_current_bg()
+        Clock.schedule_interval(self._check_music_loop, 1.5)
 
         root = BoxLayout(orientation='vertical', padding='8dp', spacing='6dp')
         top = BoxLayout(size_hint_y=None, height='44dp', spacing='6dp')
@@ -80,6 +82,9 @@ class DetectiveApp(App):
         lbl.bind(size=lbl.setter('text_size'))
         top.add_widget(lbl)
 
+        self.btrk = Button(text='Трек >>', size_hint_x=None, width='75dp', background_normal='', background_color=(0.18,0.22,0.28,1))
+        self.btrk.bind(on_release=self.next_track)
+        top.add_widget(self.btrk)
         self.bsnd = Button(text='Звук: ВКЛ', size_hint_x=None, width='95dp', background_normal='', background_color=(0.18,0.22,0.28,1))
         self.bsnd.bind(on_release=self.toggle_sound)
         top.add_widget(self.bsnd)
@@ -114,6 +119,44 @@ class DetectiveApp(App):
         threading.Thread(target=self.game_loop, daemon=True).start()
         return root
 
+    def _stop_bg(self):
+        if self.bg_s:
+            try: self.bg_s.stop(); self.bg_s.unload()
+            except Exception: pass
+            self.bg_s = None
+
+    def _play_current_bg(self):
+        self._stop_bg()
+        if not self.playlist: return
+        self.bg_s = SoundLoader.load(self.playlist[self.track_idx % len(self.playlist)])
+        if self.bg_s:
+            self.bg_s.loop, self.bg_s.volume = False, 0.35
+            if self.sound_on: self.bg_s.play()
+
+    def _check_music_loop(self, _dt):
+        if self.sound_on and not self.special_mode and self.playlist:
+            if not self.bg_s or self.bg_s.state != 'play':
+                self.track_idx = (self.track_idx + 1) % len(self.playlist)
+                self._play_current_bg()
+
+    def next_track(self, *_):
+        self.special_mode = False
+        if self.playlist:
+            self.track_idx = (self.track_idx + 1) % len(self.playlist)
+            self._play_current_bg()
+
+    def play_special_music(self, track_name):
+        def _sw(_dt):
+            self.special_mode = True
+            self._stop_bg()
+            p = os.path.join(self.music_dir, f'{track_name}.mp3')
+            if os.path.exists(p):
+                self.bg_s = SoundLoader.load(p)
+                if self.bg_s:
+                    self.bg_s.loop, self.bg_s.volume = True, 0.45
+                    if self.sound_on: self.bg_s.play()
+        Clock.schedule_once(_sw, 0)
+
     def toggle_sound(self, *_):
         self.sound_on = not self.sound_on
         self.bsnd.text = 'Звук: ВКЛ' if self.sound_on else 'Звук: ВЫКЛ'
@@ -136,6 +179,9 @@ class DetectiveApp(App):
         Clock.schedule_once(lambda *_: setattr(self.inp, 'focus', True), 0.05)
 
     def restart_game(self):
+        if self.special_mode:
+            self.special_mode = False
+            self._play_current_bg()
         self.lines_buffer.clear()
         self._pending_chunks.clear()
         self.out.text = ''
@@ -148,6 +194,11 @@ class DetectiveApp(App):
         return v
 
     def append_output(self, text, replace_last=False, raw=False):
+        if not self.special_mode:
+            if 'КОНЦОВКА 3:' in text or 'КОНЦОВКА 13:' in text:
+                self.play_special_music('lujon')
+            elif 'КОНЦОВКА 1:' in text or 'КОНЦОВКА 2:' in text:
+                self.play_special_music('uvertjura')
         fmt = text if raw else ''.join(colorize(x) for x in text.splitlines(keepends=True))
         if 'RADV-' in text:
             m = re.search(r'(RADV-[A-Za-z0-9\-]+)', text)
