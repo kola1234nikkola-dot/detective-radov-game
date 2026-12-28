@@ -1,3 +1,35 @@
+def _trigger_music(t):
+    try:
+        from kivy.app import App
+        a = App.get_running_app()
+        if a: a.play_special_music(t)
+    except Exception: pass
+
+def _trigger_music(t):
+    try:
+        from kivy.app import App
+        a = App.get_running_app()
+        if a: a.play_special_music(t)
+    except Exception: pass
+
+def _trigger_music(track_name):
+    try:
+        from kivy.app import App
+        app = App.get_running_app()
+        if app and hasattr(app, 'play_special_music'):
+            app.play_special_music(track_name)
+    except Exception:
+        pass
+
+def _trigger_music(track_name):
+    try:
+        from kivy.app import App
+        app = App.get_running_app()
+        if app and hasattr(app, 'play_special_music'):
+            app.play_special_music(track_name)
+    except Exception:
+        pass
+
 def _smart_copy_to_clipboard(text):
     import subprocess
     import os
@@ -881,10 +913,10 @@ class DetectiveGame:
 
     def press_object(self, obj):
         if isinstance(obj, list):
-            obj = obj if obj else ""
+            obj = "_".join(str(x) for x in obj)
         obj = str(obj).lower().strip()
         self.turns += 1
-        if self.current_location == "офис_директора" and obj in ["тревожная_кнопка", "кнопка", "кнопку", "маячок", "красная_кнопка", "тревога"]:
+        if self.current_location == "офис_директора" and any(w in obj for w in ["кнопк", "маячок", "тревог", "button", "alarm"]):
             cnt = getattr(self, "button_presses", 0) + 1
             self.button_presses = cnt
             self.beep()
@@ -1325,6 +1357,10 @@ class DetectiveGame:
             return
 
         if getattr(self, "bribed_by_liam", False):
+            _trigger_music("lujon")
+            _trigger_music("lujon")
+            _trigger_music("lujon")
+            _trigger_music("lujon")
             print("\n" + "=" * 55)
             self.print_slow("🕵 Вы подходите к стойке регистрации с тяжёлой сумкой наличных Лиама в одной руке и зашифрованным кейсом с уликами в другой. В открытый суд вам нельзя — Лиам тут же сдаст вас за взятку.")
             self.print_slow("📱 Вместо этого вы запускаете с терминала приёмной анонимный протокол сброса данных: полный пакет улик против техника Лиама уходит напрямую в отдел по расследованию убийств без единого упоминания вашего имени.")
@@ -1342,6 +1378,10 @@ class DetectiveGame:
             return
 
         print("\n" + "=" * 55)
+        _trigger_music("lujon")
+        _trigger_music("lujon")
+        _trigger_music("lujon")
+        _trigger_music("lujon")
         self.print_slow("🌅 Вы молча подходите к стойке регистрации, кладёте на полированную поверхность папку с неопровержимыми уликами против техника Лиама и набираете номер дежурной части.")
         self.print_slow("🕵 'Говорит детектив. Высылайте опергруппу в квантовую лабораторию — убийца системный техник Лиам. Секретарь Эмили полностью непричастна, все доказательства на ресепшене.'")
         if "чертежи_омега" in self.inventory or "документы_радова" in self.discovered_clues:
@@ -1532,6 +1572,10 @@ class DetectiveGame:
                 return
 
         if self.camera_branch_active and self.camera_restored and suspect == "техник":
+            _trigger_music("uvertjura")
+            _trigger_music("uvertjura")
+            _trigger_music("uvertjura")
+            _trigger_music("uvertjura")
             print("⚡ КОНЦОВКА 2: СЕКРЕТНАЯ ЗАПИСЬ (ИСТИННЫЙ ЗАГОВОР)")
             print("Вы включаете восстановленную запись с камер. Экран показывает коридор в 21:58.\nНа видео отчётливо видно, как ЛИАМ прячет пустую ампулу из-под цианида — он подлил яд в чашку Радова, а в 22:01 добил его разрядом тока через взломанные смарт-часы, чтобы учёный не успел нажать тревожную кнопку!\nЛиам застывает в шоке. Вы в одиночку раскрыли синдикат промышленного шпионажа и получаете высшую государственную награду.")
             self.achievements.add("👁 Всевидящее око (Открыть секретную концовку)")
@@ -1549,6 +1593,10 @@ class DetectiveGame:
             return
 
         if suspect == "техник" and motive in ["деньги", "шпионаж"] and "способ_убийства" in self.discovered_clues:
+            _trigger_music("uvertjura")
+            _trigger_music("uvertjura")
+            _trigger_music("uvertjura")
+            _trigger_music("uvertjura")
             print("⚡ КОНЦОВКА 1: БЕЗУПРЕЧНЫЙ ДЕТЕКТИВ (ЗОЛОТОЙ ФИНАЛ)")
             print("Вы швыряете на стол смарт-часы Радова и восстанавливаете всю картину по секундам:\nв 21:58 Лиам подлил цианид в чашку Радова, а когда отравленный учёный потянулся к тревожной кнопке — добил его в 22:01 высоковольтным разрядом через взломанный ремешок часов, пытаясь замаскировать яд под замыкание.\nПрижатый к стенке техническими логами, Лиам сознаётся в убийстве по заказу конкурентов. Дело раскрыто блестяще!")
             self.achievements.add("🏆 Шерлок (Идеальный финал без использования камер)")
