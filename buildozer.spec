@@ -6,7 +6,7 @@ source.dir = .
 source.include_exts = py,png,jpg,wav,ogg,kv,atlas,txt,json,mp3
 icon.filename = %(source.dir)s/icon.png
 version = 1.0.0
-requirements = python3,kivy
+requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,WRITE_EXTERNAL_STORAGE,READ_EXTERNAL_STORAGE
