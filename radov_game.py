@@ -69,7 +69,10 @@ import sys, os, subprocess
 # === ОБХОД ГЛЮКА PYDROID 3 (MIUI): перезапуск игры в дочернем процессе ===
 if not os.environ.get("RADOV_CHILD"):
     os.environ["RADOV_CHILD"] = "1"
-    result = subprocess.run([sys.executable, os.path.abspath(__file__)])
+    try:
+        result = subprocess.run([sys.executable, os.path.abspath(__file__)])
+    except Exception:
+        pass
     input(f"\nИгра завершилась (код {result.returncode}). Нажми Enter...")
     sys.exit(0)
 # =========================================================================
