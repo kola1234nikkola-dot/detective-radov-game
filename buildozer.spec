@@ -3,7 +3,7 @@ title = Детектив Про Радова
 package.name = detectiveradov
 package.domain = org.radov
 source.dir = .
-source.include_exts = py,png,jpg,wav,ogg,kv,atlas,txt,json,mp3
+source.include_exts = py,png,jpg,wav,ogg,kv,atlas,txt,json,mp3,ttf
 icon.filename = %(source.dir)s/icon.png
 version = 1.0.0
 requirements = python3==3.11.5,hostpython3==3.11.5,kivy==2.3.0
