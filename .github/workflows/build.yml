@@ -46,6 +46,11 @@ jobs:
             yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platforms;android-33" "build-tools;34.0.0" "platform-tools" || true
           fi
 
+      - name: Prepare emoji font
+        run: |
+          sudo apt-get install -y fonts-dejavu-core fonts-symbola
+          cp /usr/share/fonts/truetype/ancient-scripts/Symbola_hint.ttf game_font.ttf || cp /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf game_font.ttf
+
       - name: Build APK with Buildozer
         run: |
           echo "pip<25" > /tmp/pip-constraint.txt
