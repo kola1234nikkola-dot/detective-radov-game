@@ -1,26 +1,3 @@
-def _trigger_music(t):
-    try:
-        from kivy.app import App
-        a = App.get_running_app()
-        if a: a.play_special_music(t)
-    except Exception: pass
-
-def _trigger_music(t):
-    try:
-        from kivy.app import App
-        a = App.get_running_app()
-        if a: a.play_special_music(t)
-    except Exception: pass
-
-def _trigger_music(track_name):
-    try:
-        from kivy.app import App
-        app = App.get_running_app()
-        if app and hasattr(app, 'play_special_music'):
-            app.play_special_music(track_name)
-    except Exception:
-        pass
-
 def _trigger_music(track_name):
     try:
         from kivy.app import App
@@ -66,16 +43,6 @@ def _smart_copy_to_clipboard(text):
 
 import sys, os, subprocess
 
-# === ОБХОД ГЛЮКА PYDROID 3 (MIUI): перезапуск игры в дочернем процессе ===
-if not os.environ.get("RADOV_CHILD"):
-    os.environ["RADOV_CHILD"] = "1"
-    try:
-        result = subprocess.run([sys.executable, os.path.abspath(__file__)])
-    except Exception:
-        pass
-    input(f"\nИгра завершилась (код {result.returncode}). Нажми Enter...")
-    sys.exit(0)
-# =========================================================================
 
 import zlib
 import time
