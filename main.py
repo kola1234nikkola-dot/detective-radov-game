@@ -17,7 +17,7 @@ from kivy.app import App
 from kivy.lang import Builder as _EmojiBuilder
 import os as _os_font
 if _os_font.path.exists(_os_font.path.join(_os_font.path.dirname(_os_font.path.abspath(__file__)), "game_font.ttf")):
-    _EmojiBuilder.load_string("<Label>:\n    font_name: \"game_font.ttf\"\n<Button>:\n    font_name: \"game_font.ttf\"\n<TextInput>:\n    font_name: \"game_font.ttf\"")
+    _EmojiBuilder.load_string('<Label>:\n    font_name: "game_font.ttf"\n<Button>:\n    font_name: "game_font.ttf"\n<TextInput>:\n    font_name: "game_font.ttf"')
 
 from kivy.clock import Clock
 from kivy.core.audio import SoundLoader
@@ -28,6 +28,12 @@ from kivy.uix.button import Button
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.textinput import TextInput
+
+try:
+    from jnius import autoclass
+    _AndroidMP = autoclass('android.media.MediaPlayer')
+except Exception:
+    _AndroidMP = None
 
 Window.softinput_mode = 'below_target'
 Window.clearcolor = (0.06, 0.07, 0.09, 1)
@@ -77,23 +83,23 @@ class DetectiveApp(App):
         self.playlist = sorted([os.path.join(self.music_dir, fn) for fn in os.listdir(self.music_dir) if fn.startswith('bg_') and fn.endswith('.mp3')]) if os.path.exists(self.music_dir) else []
         if not self.playlist and os.path.exists(os.path.join(self.base_dir, 'noir_bg.wav')):
             self.playlist = [os.path.join(self.base_dir, 'noir_bg.wav')]
-        self.track_idx, self.special_mode, self.bg_s = 0, False, None
+        self.track_idx, self.special_mode, self.bg_s, self.mp = 0, False, None, None
         self._music_gen, self._music_loading, self._first_run = 0, False, True
 
         root = BoxLayout(orientation='vertical', padding='8dp', spacing='6dp')
-        top = BoxLayout(size_hint_y=None, height='44dp', spacing='6dp')
-        lbl = Label(text='[color=#e8c168][b]ДЕТЕКТИВ ПРО РАДОВА[/b][/color]', markup=True, halign='left', valign='middle')
+        top = BoxLayout(size_hint_y=None, height='42dp', spacing='4dp')
+        lbl = Label(text='[color=#e8c168][b]ДЕТЕКТИВ ПРО РАДОВА[/b][/color]', font_size='13sp', markup=True, halign='left', valign='middle')
         lbl.bind(size=lbl.setter('text_size'))
         top.add_widget(lbl)
 
-        self.btrk = Button(text='Трек >>', size_hint_x=None, width='75dp', background_normal='', background_color=(0.18,0.22,0.28,1))
+        self.btrk = Button(text='Трек >>', font_size='12sp', size_hint_x=None, width='62dp', background_normal='', background_color=(0.18,0.22,0.28,1))
         self.btrk.bind(on_release=self.next_track)
         top.add_widget(self.btrk)
-        self.bsnd = Button(text='Звук: ВКЛ', size_hint_x=None, width='95dp', background_normal='', background_color=(0.18,0.22,0.28,1))
+        self.bsnd = Button(text='Звук: ВКЛ', font_size='12sp', size_hint_x=None, width='82dp', background_normal='', background_color=(0.18,0.22,0.28,1))
         self.bsnd.bind(on_release=self.toggle_sound)
         top.add_widget(self.bsnd)
 
-        bres = Button(text='Заново', size_hint_x=None, width='85dp', background_normal='', background_color=(0.35,0.2,0.2,1))
+        bres = Button(text='Заново', font_size='12sp', size_hint_x=None, width='68dp', background_normal='', background_color=(0.35,0.2,0.2,1))
         bres.bind(on_release=lambda *_: self.restart_game())
         top.add_widget(bres)
         root.add_widget(top)
@@ -120,23 +126,49 @@ class DetectiveApp(App):
 
         sys.stdout = sys.stderr = GuiStream(self)
         sys.modules['builtins'].input = self.gui_input
+        Clock.schedule_once(lambda *_: self._play_current_bg(), 0.4)
         Clock.schedule_interval(self._check_music_loop, 2.0)
-        Clock.schedule_once(lambda *_: threading.Thread(target=self.game_loop, daemon=True).start(), 0.3)
+        Clock.schedule_once(lambda *_: threading.Thread(target=self.game_loop, daemon=True).start(), 0.7)
         return root
 
     def _stop_bg(self):
+        if self.mp:
+            try:
+                if self.mp.isPlaying(): self.mp.stop()
+                self.mp.release()
+            except Exception: pass
+            self.mp = None
         if self.bg_s:
             try: self.bg_s.stop(); self.bg_s.unload()
             except Exception: pass
             self.bg_s = None
 
+    def _is_playing(self):
+        if self.mp:
+            try: return bool(self.mp.isPlaying())
+            except Exception: return False
+        return bool(self.bg_s and self.bg_s.state == 'play')
+
     def _load_async(self, fp, loop, vol):
         self._stop_bg()
+        if not os.path.exists(fp): return
+        if _AndroidMP is not None:
+            try:
+                mp = _AndroidMP()
+                mp.setDataSource(fp)
+                mp.setLooping(bool(loop))
+                mp.setVolume(float(vol), float(vol))
+                mp.prepare()
+                if self.sound_on: mp.start()
+                self.mp = mp
+                return
+            except Exception:
+                self.mp = None
         self._music_gen += 1
         gen = self._music_gen
         self._music_loading = True
         def _w():
-            snd = SoundLoader.load(fp) if os.path.exists(fp) else None
+            snd = SoundLoader.load(fp)
             def _a(_dt):
                 if gen != self._music_gen:
                     if snd: snd.unload()
@@ -154,8 +186,9 @@ class DetectiveApp(App):
         self._load_async(self.playlist[self.track_idx % len(self.playlist)], False, 0.35)
 
     def _check_music_loop(self, _dt):
+        if self._music_loading: return
         if self.sound_on and not self.special_mode and self.playlist:
-            if not self.bg_s or self.bg_s.state != 'play':
+            if not self._is_playing():
                 self.track_idx = (self.track_idx + 1) % len(self.playlist)
                 self._play_current_bg()
 
@@ -175,7 +208,10 @@ class DetectiveApp(App):
     def toggle_sound(self, *_):
         self.sound_on = not self.sound_on
         self.bsnd.text = 'Звук: ВКЛ' if self.sound_on else 'Звук: ВЫКЛ'
-        if self.bg_s:
+        if self.mp:
+            try: self.mp.start() if self.sound_on else self.mp.pause()
+            except Exception: pass
+        elif self.bg_s:
             self.bg_s.play() if self.sound_on else self.bg_s.stop()
 
     def play_beep(self):
