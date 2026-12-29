@@ -14,6 +14,11 @@ def log_crash(err_text):
 sys.excepthook = lambda t, v, tb: log_crash(''.join(traceback.format_exception(t, v, tb)))
 
 from kivy.app import App
+from kivy.lang import Builder as _EmojiBuilder
+import os as _os_font
+if _os_font.path.exists(_os_font.path.join(_os_font.path.dirname(_os_font.path.abspath(__file__)), "game_font.ttf")):
+    _EmojiBuilder.load_string("<Label>:\n    font_name: \"game_font.ttf\"\n<Button>:\n    font_name: \"game_font.ttf\"\n<TextInput>:\n    font_name: \"game_font.ttf\"")
+
 from kivy.clock import Clock
 from kivy.core.audio import SoundLoader
 from kivy.core.clipboard import Clipboard
