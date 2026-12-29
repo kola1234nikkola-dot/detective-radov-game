@@ -64,7 +64,7 @@ class DetectiveApp(App):
     def build(self):
         self.title = 'Детектив Про Радова'
         self.input_queue = queue.Queue()
-        self.max_chars = 32000
+        self.max_chars = 6500
         self.lines_buffer = []
         self.sound_on = True
         self._pending_chunks = []
@@ -78,8 +78,7 @@ class DetectiveApp(App):
         if not self.playlist and os.path.exists(os.path.join(self.base_dir, 'noir_bg.wav')):
             self.playlist = [os.path.join(self.base_dir, 'noir_bg.wav')]
         self.track_idx, self.special_mode, self.bg_s = 0, False, None
-        self._play_current_bg()
-        Clock.schedule_interval(self._check_music_loop, 1.5)
+        self._music_gen, self._music_loading, self._first_run = 0, False, True
 
         root = BoxLayout(orientation='vertical', padding='8dp', spacing='6dp')
         top = BoxLayout(size_hint_y=None, height='44dp', spacing='6dp')
@@ -121,7 +120,8 @@ class DetectiveApp(App):
 
         sys.stdout = sys.stderr = GuiStream(self)
         sys.modules['builtins'].input = self.gui_input
-        threading.Thread(target=self.game_loop, daemon=True).start()
+        Clock.schedule_interval(self._check_music_loop, 2.0)
+        Clock.schedule_once(lambda *_: threading.Thread(target=self.game_loop, daemon=True).start(), 0.3)
         return root
 
     def _stop_bg(self):
@@ -130,13 +130,28 @@ class DetectiveApp(App):
             except Exception: pass
             self.bg_s = None
 
-    def _play_current_bg(self):
+    def _load_async(self, fp, loop, vol):
         self._stop_bg()
-        if not self.playlist: return
-        self.bg_s = SoundLoader.load(self.playlist[self.track_idx % len(self.playlist)])
-        if self.bg_s:
-            self.bg_s.loop, self.bg_s.volume = False, 0.35
-            if self.sound_on: self.bg_s.play()
+        self._music_gen += 1
+        gen = self._music_gen
+        self._music_loading = True
+        def _w():
+            snd = SoundLoader.load(fp) if os.path.exists(fp) else None
+            def _a(_dt):
+                if gen != self._music_gen:
+                    if snd: snd.unload()
+                    return
+                self._music_loading = False
+                self.bg_s = snd
+                if self.bg_s:
+                    self.bg_s.loop, self.bg_s.volume = loop, vol
+                    if self.sound_on: self.bg_s.play()
+            Clock.schedule_once(_a, 0)
+        threading.Thread(target=_w, daemon=True).start()
+
+    def _play_current_bg(self):
+        if not self.playlist: self._stop_bg(); return
+        self._load_async(self.playlist[self.track_idx % len(self.playlist)], False, 0.35)
 
     def _check_music_loop(self, _dt):
         if self.sound_on and not self.special_mode and self.playlist:
@@ -153,13 +168,8 @@ class DetectiveApp(App):
     def play_special_music(self, track_name):
         def _sw(_dt):
             self.special_mode = True
-            self._stop_bg()
             p = os.path.join(self.music_dir, f'{track_name}.mp3')
-            if os.path.exists(p):
-                self.bg_s = SoundLoader.load(p)
-                if self.bg_s:
-                    self.bg_s.loop, self.bg_s.volume = True, 0.45
-                    if self.sound_on: self.bg_s.play()
+            if os.path.exists(p): self._load_async(p, True, 0.45)
         Clock.schedule_once(_sw, 0)
 
     def toggle_sound(self, *_):
@@ -236,7 +246,8 @@ class DetectiveApp(App):
         while True:
             try:
                 import radov_game
-                importlib.reload(radov_game)
+                if not self._first_run: importlib.reload(radov_game)
+                self._first_run = False
                 game = radov_game.DetectiveGame()
                 game.print_slow = lambda txt, delay=0.002: print(txt)
                 game.play()
